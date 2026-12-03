@@ -11,6 +11,29 @@ class Details extends Component
     public $vehicle;
     public $approval_datils;
     public $status;
+    public $essCheck = null; // last "Check status on ESS" answer in this page view
+
+    /**
+     * Asks ESS for the loan's state (LOAN_STATUS_REQUEST, API doc 2.6.5) through the gateway, which also saves the answer
+     * on the loan (ESS_STATUS, ESS_STATUS_DESCRIPTION, ESS_STATUS_DATE).
+     */
+    public function checkEssStatus()
+    {
+        abort_if(optional(auth()->user())->role === 'Reports', 403);
+        try {
+            $r = EsbClient::SendesbRequesturl('loan-status/'.$this->vehicle->ID);
+            $this->essCheck = [
+                'ok'          => (int) ($r->statusCode ?? 0) === 200,
+                'state'       => $r->essStatus ?? null,
+                'description' => $r->essDescription ?? ($r->statusDescription ?? 'No answer from the ESS gateway'),
+                'code'        => $r->essResponseCode ?? null,
+            ];
+        } catch (\Throwable $e) {
+            \Log::warning('ESS status check for loan '.$this->vehicle->ID.' failed: '.$e->getMessage());
+            $this->essCheck = ['ok' => false, 'state' => null, 'description' => 'The ESS gateway could not be reached', 'code' => null];
+        }
+        $this->vehicle = LOANAPPLICATION::find($this->vehicle->ID);
+    }
 
     public function render()
     {

@@ -378,6 +378,30 @@
 
 {{-- ===== Approval journey & TAT ===== --}}
 <div class="lp-card">
+  @php
+    $essSaved = $vehicle->ESS_STATUS ?? (($essCheck['ok'] ?? false) ? $essCheck['state'] : null);
+    $essOk = $essCheck ? $essCheck['ok'] : null;
+  @endphp
+  <div class="lp-card-h" style="background:#f8fafc;border-radius:14px 14px 0 0">
+    <div style="font-size:12.5px;flex:1;min-width:240px">
+      <b><i class="fa fa-university" style="color:#0d47a1"></i> Status on ESS:</b>
+      @if($essCheck && !$essCheck['ok'])
+        <span class="lp-pill soft red">{{ $essCheck['state'] ?: 'Check failed' }}</span> <span style="color:#6b7280">{{ $essCheck['description'] }}</span>
+      @elseif($essSaved)
+        <span class="lp-pill soft {{ in_array($essSaved, ['Completed', 'Submitted for disbursement']) ? 'green' : (str_contains(strtolower($essSaved), 'reject') || str_contains(strtolower($essSaved), 'cancel') || $essSaved === 'Not found on ESS' ? 'red' : 'blue') }}">{{ $essSaved }}</span>
+        <span style="color:#6b7280">checked {{ ($vehicle->ESS_STATUS_DATE ?? null) ? \Carbon\Carbon::parse($vehicle->ESS_STATUS_DATE)->format('d M Y, H:i') : 'just now' }}</span>
+        @php $essText = $vehicle->ESS_STATUS_DESCRIPTION ?? ($essCheck['description'] ?? null); @endphp
+        @if($essText)<div style="color:#6b7280;margin-top:3px">{{ $essText }}</div>@endif
+      @else
+        <span style="color:#6b7280">not checked yet</span>
+      @endif
+    </div>
+    @if(optional(Auth::user())->role !== 'Reports')
+      <button class="btn btn-sm btn-outline-primary" style="border-radius:8px;font-weight:600" type="button" wire:click="checkEssStatus" wire:loading.attr="disabled" wire:target="checkEssStatus">
+        <span wire:loading wire:target="checkEssStatus" class="spinner-border spinner-border-sm"></span> <i class="fa fa-refresh" wire:loading.remove wire:target="checkEssStatus"></i> Check status on ESS
+      </button>
+    @endif
+  </div>
   <div class="lp-card-h">
     <h6><i class="fa fa-clock-o"></i> Approval journey &amp; turnaround time (TAT)</h6>
     <div class="lp-legend">

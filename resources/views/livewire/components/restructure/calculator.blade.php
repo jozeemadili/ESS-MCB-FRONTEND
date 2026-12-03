@@ -171,9 +171,9 @@
                   @endif
                 </td></tr>
               <tr class="hl"><td>Tenure (months)</td><td>{{ $loan->TENURE ?? '—' }}</td><td class="new">{{ $r['newTenure'] ?? '—' }}</td></tr>
-              <tr><td>Principal to restructure</td><td>{{ $money($s['principalBalance'] ?? null) }}</td><td class="new">{{ $money($r['newPrincipal'] ?? null) }}</td></tr>
+              <tr><td>New principal (balance + fee)</td><td>{{ $money($s['principalBalance'] ?? null) }}</td><td class="new">{{ $money($r['newPrincipal'] ?? null) }}</td></tr>
               <tr><td>Interest</td><td>—</td><td class="new">{{ $money($r['interest'] ?? null) }}</td></tr>
-              <tr><td>Processing fee</td><td>—</td><td class="new">{{ $money($r['processingFee'] ?? 0) }}<br><span class="rc-note" style="font-weight:500">Not applicable (MCB-initiated)</span></td></tr>
+              <tr><td>Restructure fee</td><td>—</td><td class="new">{{ $money($r['processingFee'] ?? 0) }}<br><span class="rc-note" style="font-weight:500">{{ ((float) ($s['processingFeeRate'] ?? 0)) > 0 ? rtrim(rtrim(number_format((float) $s['processingFeeRate'], 2), '0'), '.').'% of the principal, ' : '' }}added to the new principal</span></td></tr>
               <tr class="hl"><td><b>Total amount to pay</b></td><td>{{ $money($loan->TOTAL_AMOUNT_TO_PAY) }}</td><td class="new">{{ $money($r['totalAmountToPay'] ?? null) }}</td></tr>
               <tr><td>Maturity / last repayment</td><td>{{ $s['maturityDate'] ?? '—' }}</td>
                 <td class="new">{{ isset($r['newTenure']) ? now()->addMonths((int) $r['newTenure'])->format('Y-m') . ' (approx.)' : '—' }}</td></tr>

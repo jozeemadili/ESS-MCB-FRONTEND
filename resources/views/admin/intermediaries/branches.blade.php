@@ -206,7 +206,7 @@ use Carbon\Carbon;
                                 </td>
                                 <td class="lt-right"><span class="lt-amount"><small>TZS</small>{{ number_format((float) $loan['REQUESTED_AMOUNT'], 2, '.', ',') }}</span></td>
                                 <td class="lt-right"><span class="lt-amount"><small>TZS</small>{{ number_format((float) $loan['PROCESSING_FEE'], 2, '.', ',') }}</span></td>
-                                <td>@if($loan['LOAN_TYPE'])<span class="lt-chip type">{{ $loan['LOAN_TYPE'] }}</span>@else<span class="lt-muted">—</span>@endif</td>
+                                <td><span class="lt-chip type">{{ \App\Support\LoanReport::typeLabel($loan['LOAN_TYPE']) }}</span></td>
                                 <td>@if($loan['LOAN_STATUS'])<span class="lt-chip">{{ $loan['LOAN_STATUS'] }}</span>@else<span class="lt-muted">—</span>@endif</td>
                                 <td><span class="lt-pill {{ $pillClass }}">{{ $txStatus ?: 'Unknown' }}</span></td>
                                 <td>

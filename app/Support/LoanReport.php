@@ -36,6 +36,17 @@ class LoanReport
 
     private const FILTER_KEYS = ['start_date', 'end_date', 'status', 'phone', 'loan_id', 'id_number', 'cname'];
 
+    /** Loan type as shown in reports: New (also rows saved without a type), Top-up, Restructured or Takeover. */
+    public static function typeLabel($loanType): string
+    {
+        switch (strtoupper(trim((string) $loanType))) {
+            case 'TOP_UP':        return 'Top-up';
+            case 'RESTRUCTURING': return 'Restructured';
+            case 'TAKEOVER':      return 'Takeover';
+            default:              return 'New';
+        }
+    }
+
     public static function exists(string $type): bool
     {
         return array_key_exists($type, self::TYPES);
@@ -201,13 +212,14 @@ class LoanReport
 
     /**
      * Excel columns: header => value(loan, takeover payment).
-     * The All Loans columns are exactly the ones exported before; the other reports add their own columns after them.
+     * The All Loans columns (the earlier ones plus Loan Type); the other reports add their own columns after them.
      */
     public static function columns(string $type): array
     {
         $cols = [
             'Customer name'          => fn ($l) => trim(strtoupper($l->FIRST_NAME) . '  ' . strtoupper($l->MIDDLE_NAME) . ' ' . strtoupper($l->LAST_NAME)),
             'Loan amount'            => fn ($l) => self::money($l->REQUESTED_AMOUNT),
+            'Loan Type'              => fn ($l) => self::typeLabel($l->LOAN_TYPE),
             'Loan Account'           => fn ($l) => $l->DISBURSEMENT_RECEIPT,
             'Period'                 => fn ($l) => $l->TENURE,
             'Bank Branch'            => fn ($l) => $l->INIT_BRANCH,

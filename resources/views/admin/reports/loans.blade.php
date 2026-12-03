@@ -4,7 +4,7 @@
   use Carbon\Carbon;
   $title = LoanReport::title($type);
   $columns = LoanReport::columns($type);
-  $extraColumns = array_slice($columns, 19, null, true); // the report's own columns, after the 19 All Loans columns
+  $extraColumns = array_slice($columns, 20, null, true); // the report's own columns, after the 20 All Loans columns
   $qs = LoanReport::queryString($filters);
   $excelUrl = $type === 'all' ? route('policies-reports-download-Excel', $qs) : route('loans-report-download', ['type' => $type] + $qs);
   $searching = LoanReport::hasFilters($filters);
@@ -171,6 +171,7 @@
             <th>#</th>
             <th class="stick">Customer name</th>
             <th class="r">Loan amount</th>
+            <th>Loan Type</th>
             <th>Loan Account</th>
             <th>Period</th>
             <th>Bank Branch</th>
@@ -202,9 +203,11 @@
             <th class="n">{{ $loans->firstItem() + $loop->index }}</th>
             <td class="stick rp-person">
               <a href="{{ route('staff-profile', ['id' => $loan->ID]) }}">{{ trim(preg_replace('/\s+/', ' ', strtoupper($loan->FIRST_NAME.' '.$loan->MIDDLE_NAME.' '.$loan->LAST_NAME))) }}</a>
-              <span class="rp-sub">{{ $loan->LOAN_TYPE ?: 'Loan' }}{{ $loan->LOAN_ID ? ' · '.$loan->LOAN_ID : '' }}</span>
+              <span class="rp-sub">{{ LoanReport::typeLabel($loan->LOAN_TYPE) }}{{ $loan->LOAN_ID ? ' · '.$loan->LOAN_ID : '' }}</span>
             </td>
             <td class="r">{{ $fmt($loan->REQUESTED_AMOUNT) }}</td>
+            @php $typeLabel = LoanReport::typeLabel($loan->LOAN_TYPE); @endphp
+            <td><span class="rp-pill {{ ['New' => 'ok', 'Top-up' => 'wait', 'Restructured' => 'blue', 'Takeover' => 'grey'][$typeLabel] ?? '' }}">{{ $typeLabel }}</span></td>
             <td class="rp-mono">{!! $loan->DISBURSEMENT_RECEIPT ? e($loan->DISBURSEMENT_RECEIPT) : '<span class="rp-muted">—</span>' !!}</td>
             <td>{{ $loan->TENURE }} <span class="rp-muted">mo</span></td>
             <td>{{ $loan->INIT_BRANCH }}</td>
@@ -234,7 +237,7 @@
             @endforeach
           </tr>
         @empty
-          <tr><td colspan="{{ 20 + count($extraColumns) }}" class="rp-empty"><i class="fa fa-inbox fa-2x d-block mb-2"></i>{{ $searching ? 'No loans match your search.' : 'No loans in this report yet.' }}</td></tr>
+          <tr><td colspan="{{ 21 + count($extraColumns) }}" class="rp-empty"><i class="fa fa-inbox fa-2x d-block mb-2"></i>{{ $searching ? 'No loans match your search.' : 'No loans in this report yet.' }}</td></tr>
         @endforelse
         </tbody>
       </table>

@@ -5,6 +5,7 @@
 
         <th> Customer name</th>
         <th> Loan amount</th>
+        <th> Loan Type</th>
         <th> Loan Account</th>
         <th> Period</th>
         <th> Bank Branch</th>
@@ -31,6 +32,7 @@
             <th scope="row">{{$loop->index + 1}}.</th>
             <td>{{strtoupper($loan['FIRST_NAME'])}}  {{strtoupper($loan['MIDDLE_NAME'])}} {{strtoupper($loan['LAST_NAME'])}}</td>
             <td>{{number_format($loan['REQUESTED_AMOUNT'], 2,'.',',')}}</td>
+            <td>{{ \App\Support\LoanReport::typeLabel($loan['LOAN_TYPE']) }}</td>
             <td>{{$loan['DISBURSEMENT_RECEIPT']}}</td>
             <td>{{$loan['TENURE']}}</td>
             <td>{{$loan['INIT_BRANCH']}}</td>

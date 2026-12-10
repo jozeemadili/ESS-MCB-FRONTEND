@@ -53,6 +53,8 @@ Route::group(['prefix' => 'v1/','middleware' => ['auth']], function()
     Route::get('loans/approved', [loanController::class, 'getApproved'])->name('loans-approved');
     Route::get('loans/approvedca', [loanController::class, 'getApprovedforCa'])->name('loans-approved-ca');
     Route::get('loans/approvedcm', [loanController::class, 'getApprovedforCm'])->name('loans-approved-cm');
+    Route::get('loans/cop-review', [loanController::class, 'getCopReview'])->name('loans-cop-review');
+    Route::get('loans/cop-review/download', [loanController::class, 'exportCopReview'])->name('loans-cop-review-download');
     Route::get('loans/disbursed', [loanController::class, 'getDisbursed'])->name('loans-disbursed');
     Route::get('loans/accepted', [loanController::class, 'getAccepted'])->name('loans-accepted');
     Route::get('loans/aplications/topup', [loanController::class, 'geticon'])->name('loans-applications-topup');

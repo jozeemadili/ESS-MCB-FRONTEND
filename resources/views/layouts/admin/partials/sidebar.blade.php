@@ -37,7 +37,9 @@
                             <li><a href="{{route('loans-pending')}}" class="{{routeActive('loans-pending')}}">  - Waiting CO </a></li>
                             <li><a href="{{route('loans-accepted')}}" class="{{routeActive('loans-accepted')}}"> - Accepted By Bank</a></li> 
                             <li><a href="{{route('loans-approved-ca')}}" class="{{routeActive('loans-approved-ca')}}"> - Waiting CA </a></li>
-                            <li><a href="{{route('loans-approved-cm')}}" class="{{routeActive('loans-approved-cm')}}"> - Waiting COP </a></li>
+                            @php $copCounts = \App\Support\CopQueue::counts(); @endphp
+                            <li><a href="{{route('loans-approved-cm')}}" class="{{routeActive('loans-approved-cm')}}"> - Waiting COP <span style="opacity:.7">({{ $copCounts['waiting'] }})</span></a></li>
+                            <li><a href="{{route('loans-cop-review')}}" class="{{routeActive('loans-cop-review')}}"> - COP Review <span style="opacity:.7">({{ $copCounts['rejected'] + $copCounts['onhold'] }})</span></a></li>
                             <li><a href="{{route('loans-approved')}}" class="{{routeActive('loans-approved')}}"> - All Approved </a></li>
                             <li><a href="{{route('loans-disbursed')}}" class="{{routeActive('loans-disbursed')}}"> - Disbursed</a></li>
                             <li><a href="{{route('posted-cbs')}}" class="{{routeActive('posted-cbs')}}"> - Posted CBS</a></li>

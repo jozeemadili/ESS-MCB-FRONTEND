@@ -507,19 +507,25 @@ class loanController extends Controller
         }
         return view('admin.intermediaries.branches', ['loans' => $loans_datails]);   
     }
+    /** Waiting COP: only loans Credit Operation still has to act on (see App\Support\CopQueue). */
     public function getApprovedforCm()
     {
-        // $loans_datails= LOANAPPLICATION::whereTransaction_status('Approved')->orderBy('id','desc')->paginate(15);
-        $loans_datails = LoanApplication::where('Transaction_status', 'Approved')
-        ->join('disburment_approval_stages', 'LOAN_APPLICATION.id', '=', 'disburment_approval_stages.loan_id')
-        // ->where('disburment_approval_stages.status', 'INITIATED')
-        ->whereIn('disburment_approval_stages.status', ['INITIATED', 'INITIATED_REJECTION'])
-        // Work queue: oldest waiting first, i.e. since Credit Admin initiated (employer approval date for older rows)
-        ->orderByRaw('COALESCE(disburment_approval_stages.initiator_date, LOAN_APPLICATION.APPROVED_DATE) asc')
-        ->orderBy('LOAN_APPLICATION.ID', 'asc')
-        ->select('LOAN_APPLICATION.*') // To avoid selecting columns from disburment_approval_stages
-        ->paginate(15);
-        return view('admin.intermediaries.branches', ['loans' => $loans_datails]);   
+        $loans_datails = \App\Support\CopQueue::waiting()->paginate(15);
+        return view('admin.intermediaries.branches', ['loans' => $loans_datails]);
+    }
+
+    /** COP Review: loans out of COP's queue - rejected by COP, or on hold (rejected / cancelled on ESS, deduction stopped). */
+    public function getCopReview(Request $request)
+    {
+        $tab = array_key_exists($request->query('tab'), \App\Support\CopQueue::TABS) ? $request->query('tab') : 'rejected';
+        $loans_datails = \App\Support\CopQueue::review($tab)->paginate(15)->withQueryString();
+        return view('admin.intermediaries.branches', ['loans' => $loans_datails, 'copTab' => $tab, 'copCounts' => \App\Support\CopQueue::counts()]);
+    }
+
+    public function exportCopReview(Request $request)
+    {
+        $tab = array_key_exists($request->query('tab'), \App\Support\CopQueue::TABS) ? $request->query('tab') : 'rejected';
+        return Excel::download(new \App\Exports\LoanListExport(\App\Support\CopQueue::review($tab)->get()), 'COP-Review-'.$tab.'.xlsx');
     }
     public function getApprovedforCa()
     {

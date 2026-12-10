@@ -22,6 +22,8 @@ use Carbon\Carbon;
     <li>   <a  class="btn btn-outline-secondary" href='{{route('approved-reports-download-Excel')}}'>Download Excel Approved</a></li>
     @elseif(Route::currentRouteName()=='loans-approved-cm')
     <li>   <a  class="btn btn-outline-secondary" href='{{route('cm-reports-download-Excel')}}'>Download Excel CM list</a></li>
+    @elseif(Route::currentRouteName()=='loans-cop-review')
+    <li>   <a  class="btn btn-outline-secondary" href='{{ route('loans-cop-review-download', ['tab' => $copTab ?? 'rejected']) }}'>Download Excel {{ \App\Support\CopQueue::TABS[$copTab ?? 'rejected'] }}</a></li>
     @elseif(Route::currentRouteName()=='loans-approved-ca')
     <li>   <a  class="btn btn-outline-secondary" href='{{route('ca-reports-download-Excel')}}'>Download Excel CA list</a></li>
     @elseif(Route::currentRouteName()=='loans-pending')
@@ -118,6 +120,21 @@ use Carbon\Carbon;
                       @endphp
 
                       <div class="lt-wrap">
+                        @if(isset($copTab))
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                          @foreach(\App\Support\CopQueue::TABS as $key => $label)
+                            <a href="{{ route('loans-cop-review', ['tab' => $key]) }}" class="btn btn-sm {{ $copTab === $key ? 'btn-primary' : 'btn-outline-primary' }}" style="border-radius:20px;font-weight:600">
+                              {{ $label }} <span class="badge rounded-pill {{ $copTab === $key ? 'bg-light text-dark' : 'bg-primary' }}" style="margin-left:4px">{{ $copCounts[$key] ?? 0 }}</span></a>
+                          @endforeach
+                        </div>
+                        <div class="alert alert-light border py-2" style="font-size:12.5px;border-radius:10px">
+                          @if($copTab === 'rejected')
+                            Loans <b>Credit Operation rejected</b>. They stay <i>Approved</i> in the transaction status (the gateway only marks the loan Rejected), so they no longer show in Waiting COP. No action needed unless the decision must be reviewed.
+                          @else
+                            Loans <b>waiting for Credit Operation</b> that were rejected or cancelled on ESS, or whose salary deduction the employer stopped. Do not disburse: check each one (open the loan, use <i>Check status on ESS</i>) and agree the next step.
+                          @endif
+                        </div>
+                        @endif
                         <div class="lt-toolbar">
                           <div class="d-flex align-items-center gap-2">
                             <h5>Loan Applications</h5>

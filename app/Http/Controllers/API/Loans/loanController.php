@@ -99,9 +99,10 @@ class loanController extends Controller
     {
         if(Auth::user()->role == 'Branch Operations')
         {
-            $loans_datails = LOANAPPLICATION::where('TRANSACTION_STATUS', 'Pending')->where('LOAN_STATUS', 'Pending')->where('INIT_BRANCH', Auth::user()->branch_id)->orderBy('APPLICATION_DATE', 'asc')->paginate(15);
+            $loans_datails = LOANAPPLICATION::where('TRANSACTION_STATUS', 'Pending')->where('LOAN_STATUS', 'Pending')->where('INIT_BRANCH', Auth::user()->branch_id)->orderBy('APPLICATION_DATE', 'asc')->orderBy('ID', 'asc')->paginate(15);
         }else{
-        $loans_datails = LOANAPPLICATION::where('TRANSACTION_STATUS', 'Pending')->where('LOAN_STATUS', 'Pending')->orderBy('APPLICATION_DATE', 'asc')->paginate(15);
+        // Work queue: oldest waiting first (received at MCB)
+        $loans_datails = LOANAPPLICATION::where('TRANSACTION_STATUS', 'Pending')->where('LOAN_STATUS', 'Pending')->orderBy('APPLICATION_DATE', 'asc')->orderBy('ID', 'asc')->paginate(15);
         }
         // $loans_datails= LOANAPPLICATION::whereTransaction_status('Pending')->orderBy('id','desc')->paginate(15);
         return view('admin.intermediaries.branches', ['loans' => $loans_datails]);   
@@ -513,7 +514,9 @@ class loanController extends Controller
         ->join('disburment_approval_stages', 'LOAN_APPLICATION.id', '=', 'disburment_approval_stages.loan_id')
         // ->where('disburment_approval_stages.status', 'INITIATED')
         ->whereIn('disburment_approval_stages.status', ['INITIATED', 'INITIATED_REJECTION'])
-        ->orderBy('LOAN_APPLICATION.APPROVED_DATE', 'desc')
+        // Work queue: oldest waiting first, i.e. since Credit Admin initiated (employer approval date for older rows)
+        ->orderByRaw('COALESCE(disburment_approval_stages.initiator_date, LOAN_APPLICATION.APPROVED_DATE) asc')
+        ->orderBy('LOAN_APPLICATION.ID', 'asc')
         ->select('LOAN_APPLICATION.*') // To avoid selecting columns from disburment_approval_stages
         ->paginate(15);
         return view('admin.intermediaries.branches', ['loans' => $loans_datails]);   
@@ -523,7 +526,9 @@ class loanController extends Controller
         $loans_details = LOANAPPLICATION::where('TRANSACTION_STATUS','Approved')
         ->leftJoin('disburment_approval_stages', 'LOAN_APPLICATION.ID', '=', 'disburment_approval_stages.loan_id')
         ->whereNull('disburment_approval_stages.id')
-        ->orderBy('LOAN_APPLICATION.APPROVED_DATE', 'desc')
+        // Work queue: oldest waiting first, i.e. since the employer approved on ESS
+        ->orderBy('LOAN_APPLICATION.APPROVED_DATE', 'asc')
+        ->orderBy('LOAN_APPLICATION.ID', 'asc')
         ->select('LOAN_APPLICATION.*') // To avoid selecting columns from disburment_approval_stages
         ->paginate(15);
         // $loans_datails= LOANAPPLICATION::whereTransaction_status('Approved')->orderBy('id','desc')->paginate(15);

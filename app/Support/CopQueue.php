@@ -27,9 +27,9 @@ class CopQueue
     private const STAGES = "disburment_approval_stages";
 
     /** Approved loans Credit Admin has sent to COP. */
-    private static function base()
+    private static function base($query = null)
     {
-        return LOANAPPLICATION::query()
+        return ($query ?? LOANAPPLICATION::query())
             ->where('TRANSACTION_STATUS', 'Approved')
             ->whereExists(fn ($q) => $q->select(DB::raw(1))->from(self::STAGES . ' as s')
                 ->whereColumn('s.loan_id', 'LOAN_APPLICATION.ID')->whereIn('s.status', ['INITIATED', 'INITIATED_REJECTION']));
@@ -42,11 +42,17 @@ class CopQueue
             ->whereColumn('r.loan_id', 'LOAN_APPLICATION.ID')->where('r.status', 'REJECTED'));
     }
 
+    /** Limits any LOAN_APPLICATION query to the loans COP must work on (used by the dashboard with its own scope). */
+    public static function scopeWaiting($query)
+    {
+        return self::copRejected(self::base($query), false)
+            ->where(fn ($w) => $w->whereNull('LOAN_STATUS')->orWhereNotIn('LOAN_STATUS', self::HOLD_STATUSES));
+    }
+
     /** Waiting COP: what COP must work on, oldest waiting first (since Credit Admin initiated). */
     public static function waiting()
     {
-        return self::copRejected(self::base(), false)
-            ->where(fn ($w) => $w->whereNull('LOAN_STATUS')->orWhereNotIn('LOAN_STATUS', self::HOLD_STATUSES))
+        return self::scopeWaiting(null)
             ->orderByRaw("COALESCE((SELECT MAX(s2.initiator_date) FROM " . self::STAGES . " s2 WHERE s2.loan_id = LOAN_APPLICATION.ID"
                 . " AND s2.status IN ('INITIATED','INITIATED_REJECTION')), LOAN_APPLICATION.APPROVED_DATE) asc")
             ->orderBy('LOAN_APPLICATION.ID', 'asc');

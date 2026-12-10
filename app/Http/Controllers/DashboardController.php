@@ -87,8 +87,8 @@ class DashboardController extends Controller
         $live = fn () => $scoped();
         $caWaiting = $live()->where('TRANSACTION_STATUS', 'Approved')
             ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('disburment_approval_stages')->whereColumn('disburment_approval_stages.loan_id', 'LOAN_APPLICATION.ID'))->count();
-        $copWaiting = $live()->where('TRANSACTION_STATUS', 'Approved')
-            ->whereExists(fn ($q) => $q->select(DB::raw(1))->from('disburment_approval_stages')->whereColumn('disburment_approval_stages.loan_id', 'LOAN_APPLICATION.ID')->whereIn('disburment_approval_stages.status', ['INITIATED', 'INITIATED_REJECTION']))->count();
+        // Same rule as the Waiting COP list: only loans COP still has to act on
+        $copWaiting = \App\Support\CopQueue::scopeWaiting($live())->count();
         $queue = [
             ['label' => 'Waiting CO',       'count' => $live()->where('TRANSACTION_STATUS', 'Pending')->where('LOAN_STATUS', 'Pending')->count(), 'route' => route('loans-pending'),     'icon' => 'inbox',        'tone' => 'warning'],
             ['label' => 'Accepted by Bank', 'count' => $live()->where('LOAN_STATUS', 'Accepted')->count(),                                         'route' => route('loans-accepted'),    'icon' => 'check-square', 'tone' => 'info'],

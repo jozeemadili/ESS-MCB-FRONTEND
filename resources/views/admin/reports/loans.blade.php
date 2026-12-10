@@ -135,6 +135,14 @@
         <label for="rpTo">Applied to</label>
         <input class="form-control" type="date" id="rpTo" name="end_date" value="{{ $filters['end_date'] }}">
       </div>
+      <div>
+        <label for="rpSort">Sort by</label>
+        <select class="form-select" id="rpSort" name="sort" onchange="this.form.submit()">
+          @foreach(LoanReport::SORTS as $key => $label)
+            <option value="{{ $key }}" @selected(($filters['sort'] ?: 'newest') === $key)>{{ $label }}</option>
+          @endforeach
+        </select>
+      </div>
       <input type="hidden" name="per_page" value="{{ $perPage }}">
       <div class="rp-actions">
         <button class="btn btn-primary" type="submit"><i class="fa fa-search"></i> Search</button>

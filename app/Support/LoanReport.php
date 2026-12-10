@@ -47,6 +47,14 @@ class LoanReport
         }
     }
 
+    /** Report order (page and Excel). Loans not disbursed yet go last when sorting by disbursement date. */
+    public const SORTS = [
+        'newest'         => 'Application date – newest first',
+        'oldest'         => 'Application date – oldest first',
+        'disbursed_desc' => 'Disbursement date – newest first',
+        'disbursed_asc'  => 'Disbursement date – oldest first',
+    ];
+
     public static function exists(string $type): bool
     {
         return array_key_exists($type, self::TYPES);
@@ -73,6 +81,7 @@ class LoanReport
             'loan_id'    => $request->input('loan_id'),
             'id_number'  => $request->input('id_number'),
             'cname'      => $request->input('cname'),
+            'sort'       => array_key_exists((string) $request->input('sort'), self::SORTS) && $request->input('sort') !== 'newest' ? $request->input('sort') : '',
         ];
         return array_map(fn ($v) => is_string($v) ? trim($v) : $v, $f);
     }
@@ -149,7 +158,16 @@ class LoanReport
             $q->whereBetween('APPLICATION_DATE', [$f['start_date'], date('Y-m-d', strtotime($f['end_date'])) . ' 23:59:59']);
         }
 
-        return $q->orderBy('ID', 'desc');
+        switch ($f['sort'] ?? '') {
+            case 'oldest':
+                return $q->orderBy('APPLICATION_DATE', 'asc')->orderBy('ID', 'asc');
+            case 'disbursed_desc':
+                return $q->orderByRaw('LOAN_DISBURSED_DATE IS NULL')->orderBy('LOAN_DISBURSED_DATE', 'desc')->orderBy('ID', 'desc');
+            case 'disbursed_asc':
+                return $q->orderByRaw('LOAN_DISBURSED_DATE IS NULL')->orderBy('LOAN_DISBURSED_DATE', 'asc')->orderBy('ID', 'asc');
+            default:
+                return $q->orderBy('APPLICATION_DATE', 'desc')->orderBy('ID', 'desc');
+        }
     }
 
     /** Loan statuses for the Status dropdown (for the report's loan type only). */

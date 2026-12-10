@@ -583,7 +583,11 @@ class loanController extends Controller
     {
         // With filters in the link (Customise Report) they are used; otherwise the last search, as before
         $filters = \App\Support\LoanReport::filtersFrom(request());
-        return Excel::download(new QuatationExport(\App\Support\LoanReport::hasFilters($filters) ? $filters : null), 'All-Loans.xlsx');
+        if (!\App\Support\LoanReport::hasFilters($filters)) {
+            // No search in the link: the last search's filters, but the order chosen on this link
+            $filters = array_merge(session('search_filters', []), ['sort' => $filters['sort']]);
+        }
+        return Excel::download(new QuatationExport($filters), 'All-Loans.xlsx');
     }
     public function exportDisbursed() 
     {
